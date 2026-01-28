@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Labo Infra Réseau - Étudiants</title>
+
+    <!-- 1. Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- 2. React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+    <!-- 3. Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Styles globaux -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Animations */
+        @keyframes fade-in {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slide-in-top {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .animate-in {
+            animation: fade-in 0.5s ease-out forwards;
+        }
+
+        .blink {
+            animation: blink 1s step-end infinite;
+        }
+    </style>
+</head>
+
+<body class="text-slate-200">
+    <div id="root"></div>
+
+    <!-- 4. Le Code de l'Application -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICÔNES ---
+        const Icon = ({ path, className = "", size = 24, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>{path}</svg>
+        );
+
+        const icons = {
+            Activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+            Network: <g><rect x="16" y="16" width="6" height="6" rx="1" /><rect x="2" y="16" width="6" height="6" rx="1" /><rect x="9" y="2" width="6" height="6" rx="1" /><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" /><path d="M12 12V8" /></g>,
+            Shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+            Globe: <g><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></g>,
+            ArrowRight: <g><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></g>,
+            Server: <g><rect x="2" y="2" width="20" height="8" rx="2" ry="2" /><rect x="2" y="14" width="20" height="8" rx="2" ry="2" /><line x1="6" y1="6" x2="6.01" y2="6" /><line x1="6" y1="18" x2="6.01" y2="18" /></g>,
+            Laptop: <g><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="2" y1="20" x2="22" y2="20" /></g>,
+            Smartphone: <g><rect x="5" y="2" width="14" height="20" rx="2" ry="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></g>,
+            Tablet: <g><rect x="4" y="2" width="16" height="20" rx="2" ry="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></g>,
+            ChevronRight: <polyline points="9 18 15 12 9 6" />,
+            RefreshCw: <g><path d="M23 4v6h-6" /><path d="M1 20v-6h6" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></g>,
+            CheckCircle: <g><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></g>,
+            XCircle: <g><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></g>,
+            Calculator: <g><rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" /><line x1="16" y1="14" x2="16" y2="14" /><line x1="12" y1="14" x2="12" y2="14" /><line x1="8" y1="14" x2="8" y2="14" /><line x1="16" y1="18" x2="16" y2="18" /><line x1="12" y1="18" x2="12" y2="18" /><line x1="8" y1="18" x2="8" y2="18" /></g>,
+            Lock: <g><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></g>,
+            Unlock: <g><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></g>,
+            Eye: <g><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></g>,
+            EyeOff: <g><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></g>,
+            Router: <g><rect x="2" y="14" width="20" height="8" rx="2" /><path d="M6.01 18h.01" /><path d="M10.01 18h.01" /><path d="M15 10v4" /><path d="M17.84 7.17a4 4 0 0 0-5.66 0" /><path d="M20.66 4.34a8 8 0 0 0-11.31 0" /></g>,
+            Hash: <g><line x1="4" y1="9" x2="20" y2="9" /><line x1="4" y1="15" x2="20" y2="15" /><line x1="10" y1="3" x2="8" y2="21" /><line x1="16" y1="3" x2="14" y2="21" /></g>,
+            Minimize2: <g><polyline points="4 14 10 14 10 20" /><polyline points="20 10 14 10 14 4" /><line x1="14" y1="10" x2="21" y2="3" /><line x1="3" y1="21" x2="10" y2="14" /></g>,
+            Trash2: <g><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></g>,
+            Terminal: <g><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></g>,
+            Cloud: <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+        };
+
+        const LucideIcon = ({ name, ...props }) => {
+            const path = icons[name];
+            if (!path) return null;
+            return <Icon path={path} {...props} />;
+        };
+
+        const Card = ({ children, className = "" }) => (
+            <div className={`bg-slate-800 border border-slate-700 rounded-xl shadow-lg overflow-hidden ${className}`}>
+                {children}
+            </div>
+        );
+
+        const Button = ({ onClick, children, variant = "primary", disabled = false, className = "" }) => {
+            const baseStyle = "px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center justify-center gap-2";
+            const variants = {
+                primary: "bg-cyan-600 hover:bg-cyan-500 text-white disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(8,145,178,0.3)]",
+                secondary: "bg-slate-700 hover:bg-slate-600 text-slate-200",
+                success: "bg-green-600 hover:bg-green-500 text-white shadow-[0_0_15px_rgba(22,163,74,0.3)]",
+                danger: "bg-red-600 hover:bg-red-500 text-white",
+                outline: "border border-slate-600 hover:border-cyan-500 text-slate-300 hover:text-cyan-400"
+            };
+            return (
+                <button onClick={onClick} disabled={disabled} className={`${baseStyle} ${variants[variant]} ${className}`}>
+                    {children}
+                </button>
+            );
+        };
+
+        // --- PRELUDE: UTILS RÉSEAU ---
+        const NetworkUtils = {
+            ipToLong: (ip) => {
+                const parts = ip.split('.');
+                if (parts.length !== 4) return 0;
+                return ((parseInt(parts[0]) << 24) | (parseInt(parts[1]) << 16) | (parseInt(parts[2]) << 8) | parseInt(parts[3])) >>> 0;
+            },
+            longToIp: (long) => {
+                return [
+                    (long >>> 24) & 0xFF,
+                    (long >>> 16) & 0xFF,
+                    (long >>> 8) & 0xFF,
+                    long & 0xFF
+                ].join('.');
+            },
+            validateIp: (ip) => {
+                const parts = ip.split('.');
+                return parts.length === 4 && parts.every(p => !isNaN(p) && parseInt(p) >= 0 && parseInt(p) <= 255 && p.trim() !== "");
+            },
+            maskToCidr: (mask) => {
+                const long = NetworkUtils.ipToLong(mask);
+                let cidr = 0;
+                for (let i = 31; i >= 0; i--) {
+                    if ((long & (1 << i)) !== 0) cidr++;
+                    else break;
+                }
+                return cidr;
+            },
+            calculateNetwork: (ip, mask) => {
+                const ipL = NetworkUtils.ipToLong(ip);
+                const maskL = NetworkUtils.ipToLong(mask);
+                const netL = (ipL & maskL) >>> 0;
+                return NetworkUtils.longToIp(netL);
+            },
+            isInSameSubnet: (ip1, ip2, mask) => {
+                if (!NetworkUtils.validateIp(ip1) || !NetworkUtils.validateIp(ip2) || !NetworkUtils.validateIp(mask)) return false;
+                const net1 = NetworkUtils.calculateNetwork(ip1, mask);
+                const net2 = NetworkUtils.calculateNetwork(ip2, mask);
+                return net1 === net2;
+            }
+        };
+
+        // --- MODULE 1: CIDR ---
+        const CIDRModule = () => {
+            const [ip, setIp] = useState("192.168.1.0");
+            const [cidr, setCidr] = useState(24);
+            const ipToBinary = (ipAddr) => ipAddr.split('.').map(octet => parseInt(octet).toString(2).padStart(8, '0')).join('');
+            const binaryToIp = (bin) => bin.match(/.{1,8}/g).map(byte => parseInt(byte, 2)).join('.');
+            const validateIp = (val) => { const parts = val.split('.'); return parts.length === 4 && parts.every(p => !isNaN(p) && parseInt(p) >= 0 && parseInt(p) <= 255); };
+            const getIpClass = (firstOctet) => {
+                const octet = parseInt(firstOctet);
+                if (octet >= 1 && octet <= 126) return { cls: 'A', range: '1.0.0.0 - 126.255.255.255', desc: 'Grands réseaux' };
+                if (octet >= 128 && octet <= 191) return { cls: 'B', range: '128.0.0.0 - 191.255.255.255', desc: 'Réseaux moyens' };
+                if (octet >= 192 && octet <= 223) return { cls: 'C', range: '192.0.0.0 - 223.255.255.255', desc: 'Petits réseaux (LAN)' };
+                if (octet >= 224 && octet <= 239) return { cls: 'D', range: 'Multicast', desc: 'Diffusion de groupe' };
+                if (octet >= 240 && octet <= 255) return { cls: 'E', range: 'Expérimental', desc: 'Recherche' };
+                return { cls: '?', range: 'Inconnu', desc: '' };
+            };
+            const calculate = () => {
+                if (!validateIp(ip)) return { valid: false };
+                const ipBin = ipToBinary(ip);
+                const netMaskBin = '1'.repeat(cidr).padEnd(32, '0');
+                let netBin = ''; for (let i = 0; i < 32; i++) netBin += (ipBin[i] === '1' && netMaskBin[i] === '1') ? '1' : '0';
+                const broadcastBin = netBin.substring(0, cidr).padEnd(32, '1');
+                const totalHosts = Math.pow(2, 32 - cidr);
+                const ipClassInfo = getIpClass(ip.split('.')[0]);
+                return { valid: true, network: binaryToIp(netBin), broadcast: binaryToIp(broadcastBin), mask: binaryToIp(netMaskBin), hosts: totalHosts - 2 > 0 ? totalHosts - 2 : 0, total: totalHosts, binaryNet: netBin, classInfo: ipClassInfo };
+            };
+            const data = calculate();
+            return (
+                <div className="space-y-6">
+                    <div className="flex flex-col md:flex-row gap-6 items-start">
+                        <Card className="p-6 w-full md:w-1/3">
+                            <h3 className="text-cyan-400 font-bold mb-4 flex items-center gap-2"><LucideIcon name="Calculator" size={20} /> Configuration</h3>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="text-slate-400 text-sm">Adresse IP</label>
+                                    <input type="text" value={ip} onChange={(e) => setIp(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 font-mono mt-1 focus:border-cyan-500 outline-none transition-colors" />
+                                </div>
+                                <div>
+                                    <label className="text-slate-400 text-sm flex justify-between"><span>Masque CIDR</span><span className="text-cyan-400 font-bold">/{cidr}</span></label>
+                                    <input type="range" min="8" max="30" value={cidr} onChange={(e) => setCidr(parseInt(e.target.value))} className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer mt-2 accent-cyan-500" />
+                                </div>
+                            </div>
+                            {data.valid && (
+                                <div className="mt-6 pt-6 border-t border-slate-700">
+                                    <h4 className="text-slate-400 text-sm mb-2">Classe Historique (Chap. 3)</h4>
+                                    <div className="bg-slate-900 p-3 rounded-lg border border-slate-600 flex items-center justify-between">
+                                        <div><div className="text-2xl font-bold text-white">Classe {data.classInfo.cls}</div><div className="text-xs text-slate-500">{data.classInfo.desc}</div></div>
+                                        <div className="text-right text-xs text-slate-500 font-mono">{data.classInfo.range}</div>
+                                    </div>
+                                </div>
+                            )}
+                        </Card>
+                        <div className="w-full md:w-2/3 space-y-6">
+                            {data.valid ? (
+                                <>
+                                    <Card className="p-6">
+                                        <h3 className="text-slate-300 font-bold mb-4">Visualisation Binaire</h3>
+                                        <div className="font-mono text-lg flex flex-wrap gap-1 justify-center bg-black/50 p-4 rounded-lg border border-slate-700/50 shadow-inner">
+                                            {data.binaryNet.split('').map((bit, idx) => (<React.Fragment key={idx}><span className={`${idx < cidr ? 'text-blue-400 font-bold' : 'text-red-400'} transition-colors duration-300`}>{bit}</span>{(idx + 1) % 8 === 0 && idx !== 31 && <span className="text-slate-600 mx-1">.</span>}</React.Fragment>))}
+                                        </div>
+                                        <div className="flex justify-center gap-6 mt-3 text-xs text-slate-400"><span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-400"></div> Partie Réseau ({cidr} bits)</span><span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-red-400"></div> Partie Hôte ({32 - cidr} bits)</span></div>
+                                    </Card>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                        <Card className="p-4 border-l-4 border-l-cyan-500"><div className="text-xs text-slate-400 uppercase">Adresse Réseau</div><div className="text-xl font-mono text-white">{data.network}</div></Card>
+                                        <Card className="p-4 border-l-4 border-l-purple-500"><div className="text-xs text-slate-400 uppercase">Broadcast</div><div className="text-xl font-mono text-white">{data.broadcast}</div></Card>
+                                        <Card className="p-4 border-l-4 border-l-green-500"><div className="text-xs text-slate-400 uppercase">Hôtes Utilisables</div><div className="text-xl font-mono text-white">{data.hosts.toLocaleString()}</div></Card>
+                                    </div>
+                                </>
+                            ) : (<div className="p-4 bg-red-900/20 border border-red-500 text-red-400 rounded flex items-center gap-3"><LucideIcon name="XCircle" className="text-red-500" /><span>Adresse IP invalide. Assurez-vous d'utiliser le format x.x.x.x</span></div>)}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- MODULE 2: SIMULATEUR NAT AVANCÉ ---
+        const NATModule = () => {
+            const routerPublicIP = "203.0.113.5";
+            const devices = [
+                { id: 'dev1', name: 'Laptop', ip: '192.168.1.10', icon: 'Laptop', y: 20 },
+                { id: 'dev2', name: 'Tablette', ip: '192.168.1.11', icon: 'Tablet', y: 50 },
+                { id: 'dev3', name: 'Phone', ip: '192.168.1.12', icon: 'Smartphone', y: 80 }
+            ];
+
+            const servers = [
+                { id: 'srv1', name: 'Google', ip: '8.8.8.8', color: 'bg-purple-500', y: 30 },
+                { id: 'srv2', name: 'Facebook', ip: '1.1.1.1', color: 'bg-blue-500', y: 70 }
+            ];
+
+            const [packets, setPackets] = useState([]);
+            const [natTable, setNatTable] = useState([]);
+            const [packetCounter, setPacketCounter] = useState(0);
+
+            // Simulation Loop
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    setPackets(prevPackets => {
+                        return prevPackets.map(pkt => {
+                            let nextPkt = { ...pkt };
+                            if (pkt.phase === 'lan-to-router') {
+                                if (pkt.progress < 100) nextPkt.progress += 2;
+                                else { nextPkt.phase = 'processing-out'; nextPkt.progress = 0; }
+                            } else if (pkt.phase === 'processing-out') {
+                                if (pkt.progress < 100) nextPkt.progress += 5;
+                                else {
+                                    const publicPort = 10000 + parseInt(pkt.srcPort);
+                                    setNatTable(prev => {
+                                        if (prev.find(e => e.internalIp === pkt.srcIp && e.internalPort === pkt.srcPort)) return prev;
+                                        return [...prev, { id: Date.now(), internal: `${pkt.srcIp}:${pkt.srcPort}`, external: `${routerPublicIP}:${publicPort}`, dest: pkt.dstIp, active: true }];
+                                    });
+                                    nextPkt.phase = 'router-to-wan'; nextPkt.srcIpDisplay = routerPublicIP; nextPkt.srcPortDisplay = publicPort; nextPkt.progress = 0;
+                                }
+                            } else if (pkt.phase === 'router-to-wan') {
+                                if (pkt.progress < 100) nextPkt.progress += 2; else { nextPkt.phase = 'processing-server'; nextPkt.progress = 0; }
+                            } else if (pkt.phase === 'processing-server') {
+                                if (pkt.progress < 100) nextPkt.progress += 5;
+                                else {
+                                    nextPkt.phase = 'wan-to-router'; nextPkt.type = 'response';
+                                    const tempIp = nextPkt.srcIpDisplay; const tempPort = nextPkt.srcPortDisplay;
+                                    nextPkt.srcIpDisplay = nextPkt.dstIp; nextPkt.srcPortDisplay = 80;
+                                    nextPkt.dstIpDisplay = tempIp; nextPkt.dstPortDisplay = tempPort; nextPkt.progress = 0;
+                                }
+                            } else if (pkt.phase === 'wan-to-router') {
+                                if (pkt.progress < 100) nextPkt.progress += 2; else { nextPkt.phase = 'processing-in'; nextPkt.progress = 0; }
+                            } else if (pkt.phase === 'processing-in') {
+                                if (pkt.progress < 100) nextPkt.progress += 5;
+                                else { nextPkt.phase = 'router-to-lan'; nextPkt.dstIpDisplay = nextPkt.srcIp; nextPkt.dstPortDisplay = nextPkt.srcPort; nextPkt.progress = 0; }
+                            } else if (pkt.phase === 'router-to-lan') {
+                                if (pkt.progress < 100) nextPkt.progress += 2; else { nextPkt.phase = 'done'; }
+                            }
+                            return nextPkt;
+                        }).filter(p => p.phase !== 'done');
+                    });
+                }, 30);
+                return () => clearInterval(interval);
+            }, [natTable]);
+
+            const sendPacket = (device) => {
+                const targetServer = servers[Math.floor(Math.random() * servers.length)];
+                const srcPort = Math.floor(Math.random() * 1000) + 4000;
+                const newPacket = {
+                    id: packetCounter, srcIp: device.ip, srcPort: srcPort, dstIp: targetServer.ip, deviceY: device.y, serverY: targetServer.y,
+                    srcIpDisplay: device.ip, srcPortDisplay: srcPort, dstIpDisplay: targetServer.ip, dstPortDisplay: 80,
+                    phase: 'lan-to-router', progress: 0, type: 'request', color: targetServer.color
+                };
+                setPackets(prev => [...prev, newPacket]); setPacketCounter(prev => prev + 1);
+            };
+
+            const clearSimulation = () => { setPackets([]); setNatTable([]); };
+
+            return (
+                <div className="space-y-6">
+                    <div className="relative bg-slate-900 h-[500px] rounded-xl border border-slate-700 overflow-hidden select-none">
+                        <div className="absolute left-0 top-0 bottom-0 w-[25%] bg-slate-800/30 border-r border-slate-700/50 flex flex-col justify-end p-2"><span className="text-slate-600 font-bold uppercase text-xs">LAN (Réseau Privé)</span></div>
+                        <div className="absolute right-0 top-0 bottom-0 w-[25%] bg-slate-800/30 border-l border-slate-700/50 flex flex-col justify-end items-end p-2"><span className="text-slate-600 font-bold uppercase text-xs">WAN (Internet)</span></div>
+                        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center group">
+                            <div className="relative"><div className="absolute -inset-2 bg-cyan-500/20 rounded-full blur-xl group-hover:bg-cyan-500/40 transition-all"></div><div className="bg-slate-800 p-3 rounded-lg border-2 border-cyan-600 relative z-10"><LucideIcon name="Router" size={40} className="text-cyan-400" /></div></div>
+                            <div className="mt-2 text-center bg-slate-900/80 backdrop-blur px-2 rounded border border-slate-700"><div className="text-[10px] text-slate-400">LAN: 192.168.1.1</div><div className="text-[10px] text-cyan-400 font-bold">WAN: {routerPublicIP}</div></div>
+                        </div>
+                        {devices.map(dev => (
+                            <div key={dev.id} className="absolute left-4 z-20 flex items-center gap-3 transition-transform hover:scale-105" style={{ top: `${dev.y}%`, transform: 'translateY(-50%)' }}>
+                                <div className="flex flex-col items-center"><button onClick={() => sendPacket(dev)} className="bg-slate-700 hover:bg-slate-600 p-3 rounded-lg border border-slate-600 shadow-lg active:scale-95 transition-all group"><LucideIcon name={dev.icon} size={24} className="text-slate-300 group-hover:text-white" /></button><span className="text-[10px] font-mono text-slate-400 mt-1">{dev.ip}</span></div>
+                                <Button onClick={() => sendPacket(dev)} className="text-[10px] px-2 py-1 h-auto opacity-0 hover:opacity-100 transition-opacity absolute left-full ml-2 w-24">Envoyer</Button>
+                            </div>
+                        ))}
+                        {servers.map(srv => (
+                            <div key={srv.id} className="absolute right-4 z-20 flex flex-col items-center" style={{ top: `${srv.y}%`, transform: 'translateY(-50%)' }}>
+                                <div className={`p-3 rounded-lg shadow-lg border border-slate-600 ${srv.color} bg-opacity-20`}><LucideIcon name="Server" size={24} className="text-slate-200" /></div><span className="font-bold text-xs mt-1">{srv.name}</span><span className="text-[10px] font-mono text-slate-400">{srv.ip}</span>
+                            </div>
+                        ))}
+                        {packets.map(pkt => {
+                            let x = 0, y = 50;
+                            if (pkt.phase === 'lan-to-router') { x = 10 + (pkt.progress * 0.35); y = pkt.deviceY + ((50 - pkt.deviceY) * (pkt.progress / 100)); }
+                            else if (pkt.phase === 'processing-out') { x = 45; y = 50; }
+                            else if (pkt.phase === 'router-to-wan') { x = 55 + (pkt.progress * 0.35); y = 50 + ((pkt.serverY - 50) * (pkt.progress / 100)); }
+                            else if (pkt.phase === 'processing-server') { x = 90; y = pkt.serverY; }
+                            else if (pkt.phase === 'wan-to-router') { x = 90 - (pkt.progress * 0.35); y = pkt.serverY + ((50 - pkt.serverY) * (pkt.progress / 100)); }
+                            else if (pkt.phase === 'processing-in') { x = 55; y = 50; }
+                            else if (pkt.phase === 'router-to-lan') { x = 45 - (pkt.progress * 0.35); y = 50 + ((pkt.deviceY - 50) * (pkt.progress / 100)); }
+                            return (<div key={pkt.id} className="absolute z-30 pointer-events-none transition-transform will-change-transform" style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)' }}><div className={`text-[10px] font-mono bg-slate-900 text-white border ${pkt.type === 'request' ? 'border-green-400' : 'border-yellow-400'} px-2 py-1 rounded shadow-xl flex flex-col items-center gap-0.5 min-w-[80px]`}><div className="font-bold uppercase text-[8px] text-slate-400">{pkt.type === 'request' ? 'REQ' : 'REP'}</div><div>{pkt.srcIpDisplay}<span className="text-slate-500">:{pkt.srcPortDisplay}</span></div><div className="rotate-90 text-slate-600"><LucideIcon name="ArrowRight" size={8} /></div><div>{pkt.dstIpDisplay}</div></div></div>);
+                        })}
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div className="lg:col-span-2">
+                            <Card className="h-full">
+                                <div className="bg-slate-900 px-4 py-3 border-b border-slate-700 flex justify-between items-center"><h4 className="font-bold text-slate-300 flex items-center gap-2"><LucideIcon name="Activity" size={18} className="text-cyan-400" /> Table de Traduction NAT (En temps réel)</h4><span className="text-xs text-slate-500">Mise à jour dynamique</span></div>
+                                <div className="overflow-x-auto"><table className="w-full text-xs font-mono text-left"><thead className="bg-slate-950 text-slate-500"><tr><th className="p-3">Interne (LAN IP:Port)</th><th className="p-3 text-cyan-400">Public (WAN IP:Port)</th><th className="p-3">Destination</th><th className="p-3 text-center">État</th></tr></thead><tbody className="divide-y divide-slate-700">{natTable.length === 0 ? (<tr><td colSpan="4" className="p-8 text-center text-slate-600 italic">Aucune connexion active. Cliquez sur un appareil pour générer du trafic.</td></tr>) : (natTable.map(entry => (<tr key={entry.id} className="bg-slate-800/50 hover:bg-slate-800 transition-colors animate-in fade-in"><td className="p-3 font-bold text-slate-300">{entry.internal}</td><td className="p-3 font-bold text-cyan-400">{entry.external}</td><td className="p-3 text-slate-400">{entry.dest}</td><td className="p-3 text-center"><div className="w-2 h-2 rounded-full bg-green-500 mx-auto shadow-[0_0_8px_rgba(34,197,94,0.6)]"></div></td></tr>)))}</tbody></table></div>
+                            </Card>
+                        </div>
+                        <div className="space-y-4">
+                            <Card className="p-4 bg-slate-800/50 border-cyan-900/50"><h4 className="font-bold text-cyan-400 mb-2">Le concept clé : PAT</h4><p className="text-sm text-slate-400">Remarquez comment le routeur change le <strong>PORT</strong> source.</p><ul className="text-xs text-slate-500 mt-2 space-y-1 list-disc list-inside"><li>Laptop (192.168.1.10:4500)</li><li>&darr; Devient &darr;</li><li>Public (203.0.113.5:14500)</li></ul><p className="text-sm text-slate-400 mt-2">C'est ainsi que le routeur sait à qui rendre la réponse !</p></Card>
+                            <Button onClick={clearSimulation} variant="danger" className="w-full"><LucideIcon name="Trash2" size={18} /> Nettoyer la simulation</Button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- MODULE 6: SIMU RÉSEAU & DNS (AMÉLIORÉ) ---
+        const SimNetworkModule = () => {
+            // Missions configuration
+            const missions = [
+                {
+                    id: 1,
+                    title: "Premiers Pas",
+                    objective: "Configurez votre IP dans le subnet 192.168.1.0/24 pour pinger le routeur (192.168.1.1).",
+                    setup: { routerIp: "192.168.1.1", routerMask: "255.255.255.0", target: "192.168.1.1" },
+                    check: (state) => NetworkUtils.isInSameSubnet(state.ip, "192.168.1.1", state.mask) && state.lastPingSuccess === "192.168.1.1"
+                },
+                {
+                    id: 2,
+                    title: "Sortie vers Internet",
+                    objective: "Configurez la passerelle (Gateway) pour pinger Google (8.8.8.8).",
+                    setup: { routerIp: "192.168.1.1", routerMask: "255.255.255.0", target: "8.8.8.8" },
+                    check: (state) => state.gateway === "192.168.1.1" && state.lastPingSuccess === "8.8.8.8"
+                },
+                {
+                    id: 3,
+                    title: "Résolution de Noms (DNS)",
+                    objective: "Configurez un serveur DNS (ex: 1.1.1.1) pour pinger 'google.com'.",
+                    setup: { routerIp: "192.168.1.1", routerMask: "255.255.255.0", target: "google.com" },
+                    check: (state) => NetworkUtils.validateIp(state.dns) && state.lastPingSuccess === "8.8.8.8" // google.com resolves to 8.8.8.8
+                },
+                {
+                    id: 4,
+                    title: "Sous-réseaux (Avancé)",
+                    objective: "Le routeur a changé d'IP ! Il est maintenant en 10.0.50.1 avec un masque 255.255.0.0 (/16). Configurez votre PC pour le rejoindre.",
+                    setup: { routerIp: "10.0.50.1", routerMask: "255.255.0.0", target: "10.0.50.1" },
+                    check: (state) => NetworkUtils.isInSameSubnet(state.ip, "10.0.50.1", state.mask) && state.mask === "255.255.0.0" && state.lastPingSuccess === "10.0.50.1"
+                },
+                {
+                    id: 5,
+                    title: "VPN & Sécurité",
+                    objective: "Activez le VPN et faites un traceroute vers 'banque.com' (20.20.20.20) pour vérifier que le tunnel cache les sauts intermédiaires.",
+                    setup: { routerIp: "192.168.1.1", routerMask: "255.255.255.0", target: "traceroute" },
+                    check: (state) => state.vpnEnabled && state.lastCommand === "traceroute"
+                }
+            ];
+
+            const [currentMissionIdx, setCurrentMissionIdx] = useState(0);
+            const mission = missions[currentMissionIdx];
+            const [isMissionComplete, setIsMissionComplete] = useState(false);
+
+            const [logs, setLogs] = useState(["Bienvenue ! Tapez 'help' pour la liste des commandes."]);
+            const [command, setCommand] = useState("");
+
+            // État Machine
+            const [config, setConfig] = useState({
+                ip: "",
+                mask: "255.255.255.0",
+                gateway: "",
+                dns: "",
+                vpnEnabled: false
+            });
+
+            // État pour valider les missions
+            const [missionState, setMissionState] = useState({
+                lastPingSuccess: null,
+                lastCommand: null
+            });
+
+            // "Base de données" du réseau simulé (Dynamique selon la mission)
+            const networkMap = {
+                routerLan: mission.setup.routerIp,
+                routerMask: mission.setup.routerMask,
+                routerWan: "203.0.113.1",
+                googleIp: "8.8.8.8",
+                googleDomain: "google.com",
+                bankIp: "20.20.20.20",
+                bankDomain: "banque.com",
+                dnsServerIp: "1.1.1.1"
+            };
+
+            // Reset state on mission change
+            useEffect(() => {
+                addLog(`--- NOUVELLE MISSION : ${mission.title} ---`, "info");
+                addLog(`OBJ : ${mission.objective}`, "warning");
+                setIsMissionComplete(false);
+                setMissionState({ lastPingSuccess: null, lastCommand: null });
+                // Reset config on hard shift? No, let them fix it.
+            }, [currentMissionIdx]);
+
+            // Check victory condition
+            useEffect(() => {
+                const currentState = { ...config, ...missionState };
+                if (!isMissionComplete && mission.check(currentState)) {
+                    setIsMissionComplete(true);
+                    addLog(`★ VICTOIRE ! Mission '${mission.title}' réussie ! ★`, "success");
+                    if (currentMissionIdx < missions.length - 1) {
+                        setTimeout(() => addLog("Appuyez sur 'Mission Suivante' pour continuer.", "info"), 1000);
+                    } else {
+                        addLog("Félicitations ! Vous avez terminé toutes les missions.", "success");
+                    }
+                }
+            }, [config, missionState]);
+
+            const addLog = (text, type = "info") => {
+                setLogs(prev => [...prev.slice(-15), { text, type, id: Date.now() + Math.random() }]);
+            };
+
+            const handleCommand = (e) => {
+                if (e.key === 'Enter') {
+                    const fullCmd = command.trim();
+                    const parts = fullCmd.split(" ");
+                    const cmd = parts[0].toLowerCase();
+                    const arg = parts[1];
+
+                    setCommand("");
+                    addLog(`> ${fullCmd}`, "cmd");
+                    setMissionState(prev => ({ ...prev, lastCommand: cmd })); // Update last command for checks
+
+                    if (cmd === "ping") executePing(arg);
+                    else if (cmd === "traceroute" || cmd === "tracert") executeTraceroute(arg);
+                    else if (cmd === "ipconfig") showIpConfig();
+                    else if (cmd === "clear") setLogs([]);
+                    else if (cmd === "help") addLog("Commandes: ping <ip>, traceroute <ip>, ipconfig, clear", "info");
+                    else if (cmd === "") { }
+                    else addLog(`Commande '${cmd}' inconnue.`, "error");
+                }
+            };
+
+            const showIpConfig = () => {
+                addLog("Configuration IP Windows [Simulée]");
+                addLog(`   Adresse IPv4. . . . . . . : ${config.ip || "(Non configuré)"}`);
+                addLog(`   Masque de sous-réseau . . : ${config.mask}`);
+                addLog(`   Passerelle par défaut . . : ${config.gateway || "(Non configuré)"}`);
+                addLog(`   Serveur DNS . . . . . . . : ${config.dns || "(Non configuré)"}`);
+                addLog(`   État VPN. . . . . . . . . : ${config.vpnEnabled ? "CONNECTÉ (Sécurisé)" : "Déconnecté"}`);
+            };
+
+            const resolveDomain = (domain) => {
+                if (domain === "localhost") return "127.0.0.1";
+                if (NetworkUtils.validateIp(domain)) return domain; // C'est déjà une IP
+
+                // Si pas de DNS configuré
+                if (!NetworkUtils.validateIp(config.dns)) {
+                    addLog("Erreur: Impossible de résoudre l'hôte. Aucun serveur DNS configuré.", "error");
+                    return null;
+                }
+
+                // Simulation résolution
+                if (domain === networkMap.googleDomain) return networkMap.googleIp;
+                if (domain === networkMap.bankDomain) return networkMap.bankIp;
+
+                addLog(`Erreur: Le serveur DNS ne connait pas '${domain}'.`, "error");
+                return null;
+            };
+
+            const executePing = (target) => {
+                // 1. Validation de l'IP loccale
+                if (!NetworkUtils.validateIp(config.ip) || !NetworkUtils.validateIp(config.mask)) {
+                    addLog("Erreur: Adresse IP ou masque invalide. Vérifiez ipconfig.", "error");
+                    return;
+                }
+
+                // 2. Résolution DNS
+                const targetIp = resolveDomain(target);
+                if (!targetIp) return;
+
+                addLog(`Envoi d'une requête 'Ping' sur ${target} [${targetIp}] avec 32 octets de données :`);
+
+                setTimeout(() => {
+                    const isLocal = NetworkUtils.isInSameSubnet(config.ip, targetIp, config.mask);
+                    const routerReachable = NetworkUtils.isInSameSubnet(config.ip, networkMap.routerLan, config.mask);
+                    const hasGateway = config.gateway === networkMap.routerLan;
+
+                    let success = false;
+                    let errorMsg = "Délai d'attente de la demande dépassé.";
+
+                    // Logique de routage simplifiée
+                    if (isLocal) {
+                        // Ping local (ex: PC à Routeur LAN)
+                        success = true;
+                    } else {
+                        // Ping distant (Internet)
+                        if (routerReachable && hasGateway) {
+                            success = true;
+                        } else if (!routerReachable) {
+                            errorMsg = `Échec de transmission. Défaillance générale. (Routeur ${networkMap.routerLan} hors du sous-réseau)`;
+                        } else if (!hasGateway) {
+                            errorMsg = `Réponse de ${config.ip} : Impossible de joindre l'hôte de destination. (Pas de passerelle)`;
+                        }
+                    }
+
+                    if (success) {
+                        addLog(`Réponse de ${targetIp} : octets=32 temps<1ms TTL=128`);
+                        addLog(`Réponse de ${targetIp} : octets=32 temps<1ms TTL=128`);
+                        addLog(`Réponse de ${targetIp} : octets=32 temps<1ms TTL=128`);
+                        setMissionState(prev => ({ ...prev, lastPingSuccess: targetIp }));
+                    } else {
+                        addLog(errorMsg, "error");
+                        addLog(errorMsg, "error");
+                        addLog(errorMsg, "error");
+                    }
+                }, 600);
+            };
+
+            const executeTraceroute = (target) => {
+                const targetIp = resolveDomain(target);
+                if (!targetIp) return;
+
+                addLog(`Détermination de l'itinéraire vers ${target} [${targetIp}]...`);
+                addLog(`Maximum 30 sauts :`);
+
+                setTimeout(() => {
+                    // Hops logic
+                    const hops = [];
+                    // 1. Routeur local
+                    if (NetworkUtils.isInSameSubnet(config.ip, networkMap.routerLan, config.mask)) {
+                        hops.push(`  1    <1 ms    <1 ms    <1 ms  ${networkMap.routerLan}`);
+                    } else {
+                        addLog(`  1     *        *        *     Délai d'attente dépassé.`, "error");
+                        return;
+                    }
+
+                    if (targetIp === networkMap.routerLan) {
+                        hops.forEach(h => addLog(h));
+                        addLog("Itinéraire déterminé.", "success");
+                        return;
+                    }
+
+                    // 2. Internet Hops
+                    if (config.gateway !== networkMap.routerLan) {
+                        addLog(`  2     *        *        *     Délai d'attente dépassé (Pas de passerelle).`, "error");
+                        return;
+                    }
+
+                    if (config.vpnEnabled) {
+                        hops.push(`  2    15 ms    14 ms    15 ms  10.8.0.1 (VPN Gateway)`);
+                        hops.push(`  3    16 ms    15 ms    16 ms  ${targetIp} (Via Tunnel Chiffré)`);
+                    } else {
+                        hops.push(`  2    12 ms    10 ms    11 ms  ${networkMap.routerWan} (FAI)`);
+                        hops.push(`  3    24 ms    22 ms    26 ms  142.250.0.1 (Backbone)`);
+                        hops.push(`  4    35 ms    34 ms    36 ms  ${targetIp}`);
+                    }
+
+                    hops.forEach(h => addLog(h));
+                    addLog("Itinéraire déterminé.", "success");
+                }, 1000);
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    {/* Colonne Gauche : Configuration Visuelle */}
+                    <div className="space-y-6">
+                        <Card className="p-6 relative overflow-hidden">
+                            {isMissionComplete && <div className="absolute inset-0 bg-green-900/80 z-20 flex items-center justify-center flex-col animate-in fade-in"><h3 className="text-3xl font-bold text-white mb-2">Excellent !</h3><p className="text-green-200 mb-6">Mission Accomplie</p>{currentMissionIdx < missions.length - 1 && <Button onClick={() => setCurrentMissionIdx(p => p + 1)} variant="success">Mission Suivante <LucideIcon name="ArrowRight" /></Button>}</div>}
+
+                            <div className="flex justify-between items-center mb-4">
+                                <h3 className="font-bold text-white flex items-center gap-2"><LucideIcon name="Laptop" /> Config PC</h3>
+                                <div className="text-right">
+                                    <span className="block text-xs text-slate-400">Mission {currentMissionIdx + 1}/{missions.length}</span>
+                                    <span className="font-bold text-cyan-400">{mission.title}</span>
+                                </div>
+                            </div>
+
+                            <div className="space-y-4 bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                                <div>
+                                    <label className="text-xs text-slate-400 uppercase font-bold">Adresse IP</label>
+                                    <input value={config.ip} onChange={e => setConfig({ ...config, ip: e.target.value })} placeholder="ex: 192.168.1.10" className="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white font-mono text-sm focus:border-cyan-500 outline-none" />
+                                </div>
+                                <div>
+                                    <label className="text-xs text-slate-400 uppercase font-bold">Masque (Subnet)</label>
+                                    <input value={config.mask} onChange={e => setConfig({ ...config, mask: e.target.value })} placeholder="ex: 255.255.255.0" className="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white font-mono text-sm focus:border-cyan-500 outline-none" />
+                                </div>
+                                <div>
+                                    <label className="text-xs text-slate-400 uppercase font-bold">Passerelle (Gateway)</label>
+                                    <input value={config.gateway} onChange={e => setConfig({ ...config, gateway: e.target.value })} placeholder="ex: 192.168.1.1" className="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white font-mono text-sm focus:border-cyan-500 outline-none" />
+                                </div>
+                                <div>
+                                    <label className="text-xs text-slate-400 uppercase font-bold">DNS</label>
+                                    <input value={config.dns} onChange={e => setConfig({ ...config, dns: e.target.value })} placeholder="ex: 1.1.1.1" className="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white font-mono text-sm focus:border-cyan-500 outline-none" />
+                                </div>
+                            </div>
+
+                            {/* VPN Toggle */}
+                            <div className="mt-4 flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${config.vpnEnabled ? 'bg-green-600 text-white' : 'bg-slate-700 text-slate-400'}`}><LucideIcon name={config.vpnEnabled ? "Lock" : "Unlock"} size={20} /></div>
+                                    <div><div className="font-bold text-sm">Client VPN</div><div className="text-xs text-slate-500">{config.vpnEnabled ? "Tunnel actif" : "Désactivé"}</div></div>
+                                </div>
+                                <button onClick={() => setConfig(p => ({ ...p, vpnEnabled: !p.vpnEnabled }))} className={`w-12 h-6 rounded-full p-1 transition-colors ${config.vpnEnabled ? 'bg-green-600' : 'bg-slate-700'}`}>
+                                    <div className={`w-4 h-4 bg-white rounded-full shadow transition-transform ${config.vpnEnabled ? 'translate-x-6' : 'translate-x-0'}`}></div>
+                                </button>
+                            </div>
+
+                            <div className="mt-4 p-3 bg-blue-900/20 border border-blue-500/30 rounded text-sm text-blue-200 shadow-inner">
+                                <div className="flex gap-2 items-start">
+                                    <LucideIcon name="Activity" size={16} className="mt-1 shrink-0" />
+                                    <div><strong>INFO MISSION :</strong> {mission.objective}</div>
+                                </div>
+                            </div>
+                        </Card>
+
+                        {/* Network Map Visual */}
+                        <div className="grid grid-cols-3 gap-2 text-center text-[10px] text-slate-500 font-mono">
+                            <div className={`p-2 rounded border ${NetworkUtils.isInSameSubnet(config.ip, networkMap.routerLan, config.mask) ? 'border-green-500/50 bg-green-900/10' : 'border-red-500/30 bg-red-900/10'}`}>PC: {config.ip || "?"}</div>
+                            <div className="p-2 rounded border border-slate-700 bg-slate-800">Routeur: {networkMap.routerLan}</div>
+                            <div className="p-2 rounded border border-blue-500/30 bg-blue-900/10">Google: 8.8.8.8</div>
+                        </div>
+                    </div>
+
+                    {/* Colonne Droite : Terminal */}
+                    <Card className="flex flex-col h-[550px] bg-black font-mono text-sm border-slate-600 shadow-2xl">
+                        <div className="bg-slate-800 px-4 py-2 text-slate-400 text-xs flex justify-between items-center select-none">
+                            <div className="flex gap-2"><span className="font-bold text-slate-200">Terminal - {mission.title}</span></div>
+                            <div className="flex gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-red-500"></div><div className="w-2.5 h-2.5 rounded-full bg-yellow-500"></div><div className="w-2.5 h-2.5 rounded-full bg-green-500"></div></div>
+                        </div>
+                        <div className="flex-1 p-4 overflow-y-auto space-y-1 scrollbar-thin scrollbar-thumb-slate-700">
+                            {logs.map((log, i) => (
+                                <div key={log.id || i} className={`${log.type === 'error' ? 'text-red-400' : log.type === 'success' ? 'text-green-400 font-bold' : log.type === 'warning' ? 'text-yellow-400' : log.type === 'cmd' ? 'text-slate-100 font-bold' : 'text-slate-400'} break-all`}>
+                                    {log.text}
+                                </div>
+                            ))}
+                            {/* Dummy element for auto-scroll could go here */}
+                        </div>
+                        <div className="p-4 border-t border-slate-800 flex items-center gap-2 bg-black">
+                            <span className="text-cyan-500 font-bold select-none">{`C:\\Users\\Etudiant>`}</span>
+                            <input
+                                value={command}
+                                onChange={e => setCommand(e.target.value)}
+                                onKeyDown={handleCommand}
+                                className="flex-1 bg-transparent outline-none text-white placeholder-slate-700"
+                                autoFocus
+                                placeholder="Tapez une commande..."
+                            />
+                        </div>
+                    </Card>
+                </div>
+            );
+        };
+
+        // --- MODULE 3: JEU QUIZ IP ---
+        const QuizModule = () => {
+            const questions = [
+                { ip: "192.168.1.55", type: "private", reason: "Standard pour les réseaux domestiques (Classe C Privée)" },
+                { ip: "8.8.8.8", type: "public", reason: "Serveur DNS de Google (Accessible via Internet)" },
+                { ip: "10.0.0.1", type: "private", reason: "Souvent utilisé dans les grandes entreprises (Classe A Privée)" },
+                { ip: "172.16.50.2", type: "private", reason: "Plage privée classe B (172.16.x.x - 172.31.x.x)" },
+                { ip: "142.250.190.46", type: "public", reason: "Une IP de serveur Google" },
+                { ip: "127.0.0.1", type: "private", reason: "Loopback (Localhost) - Reste sur ta machine" },
+                { ip: "169.254.10.5", type: "private", reason: "APIPA (Quand le DHCP échoue)" },
+                { ip: "203.0.113.1", type: "public", reason: "IP routable sur Internet" },
+            ];
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [gameState, setGameState] = useState('start');
+            const [lastAnswerCorrect, setLastAnswerCorrect] = useState(false);
+            const handleAnswer = (selectedType) => {
+                const isCorrect = questions[currentIndex].type === selectedType;
+                if (isCorrect) setScore(score + 1);
+                setLastAnswerCorrect(isCorrect);
+                setGameState('feedback');
+            };
+            const nextQuestion = () => {
+                if (currentIndex < questions.length - 1) { setCurrentIndex(currentIndex + 1); setGameState('playing'); } else { setGameState('end'); }
+            };
+            const restart = () => { setScore(0); setCurrentIndex(0); setGameState('start'); };
+            if (gameState === 'start') {
+                return (
+                    <div className="text-center py-12 animate-in fade-in zoom-in duration-500">
+                        <div className="mx-auto text-cyan-400 mb-6 flex justify-center"><LucideIcon name="Shield" size={64} /></div>
+                        <h2 className="text-3xl font-bold text-white mb-4">Défi IP : Public ou Privé ?</h2>
+                        <p className="text-slate-400 mb-8 max-w-md mx-auto">Testez vos réflexes. Une adresse IP s'affiche, à vous de dire si elle est routable sur Internet (Publique) ou locale (Privée).</p>
+                        <Button onClick={() => setGameState('playing')} className="mx-auto text-lg px-8 py-3">Commencer le Défi</Button>
+                    </div>
+                );
+            }
+            if (gameState === 'end') {
+                return (
+                    <div className="text-center py-12 animate-in fade-in zoom-in duration-500">
+                        <div className="text-6xl mb-4">{score === questions.length ? '🏆' : '🎯'}</div>
+                        <h2 className="text-3xl font-bold text-white mb-2">Terminé !</h2>
+                        <p className="text-2xl text-cyan-400 font-bold mb-6">Score : {score} / {questions.length}</p>
+                        <Button onClick={restart} variant="outline" className="mx-auto">Recommencer</Button>
+                    </div>
+                );
+            }
+            const currentQ = questions[currentIndex];
+            return (
+                <div className="max-w-md mx-auto">
+                    <div className="flex justify-between items-center mb-6 text-slate-400"><span>Question {currentIndex + 1}/{questions.length}</span><span>Score: {score}</span></div>
+                    <Card className="p-8 text-center min-h-[300px] flex flex-col justify-center items-center relative transition-all duration-300">
+                        {gameState === 'feedback' ? (
+                            <div className="animate-in fade-in zoom-in duration-300">
+                                <div className={`mx-auto mb-4 flex justify-center ${lastAnswerCorrect ? 'text-green-500' : 'text-red-500'}`}><LucideIcon name={lastAnswerCorrect ? "CheckCircle" : "XCircle"} size={64} /></div>
+                                <h3 className={`text-2xl font-bold mb-2 ${lastAnswerCorrect ? 'text-green-400' : 'text-red-400'}`}>{lastAnswerCorrect ? "Correct !" : "Oups !"}</h3>
+                                <p className="text-slate-300 mb-6">{currentQ.reason}</p>
+                                <Button onClick={nextQuestion} variant="secondary" className="mx-auto">Suivant <LucideIcon name="ChevronRight" size={16} /></Button>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="text-sm text-slate-500 uppercase tracking-widest mb-2">Adresse IP</div>
+                                <div className="text-4xl font-mono font-bold text-white mb-8">{currentQ.ip}</div>
+                                <div className="grid grid-cols-2 gap-4 w-full">
+                                    <button onClick={() => handleAnswer('private')} className="p-4 bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded-xl transition-all hover:scale-105 flex flex-col items-center gap-2 group"><div className="text-slate-400 group-hover:text-green-400"><LucideIcon name="Shield" size={24} /></div><span className="font-bold text-slate-200">Privée</span></button>
+                                    <button onClick={() => handleAnswer('public')} className="p-4 bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded-xl transition-all hover:scale-105 flex flex-col items-center gap-2 group"><div className="text-slate-400 group-hover:text-blue-400"><LucideIcon name="Globe" size={24} /></div><span className="font-bold text-slate-200">Publique</span></button>
+                                </div>
+                            </>
+                        )}
+                    </Card>
+                </div>
+            );
+        };
+
+        // --- MODULE 4: VPN ---
+        const VPNModule = () => {
+            const [vpnEnabled, setVpnEnabled] = useState(false);
+            const [isAnimating, setIsAnimating] = useState(false);
+            const [packetLocation, setPacketLocation] = useState('start');
+            const [hackerIntercept, setHackerIntercept] = useState(null);
+            const startSimulation = () => {
+                setIsAnimating(true); setPacketLocation('start'); setHackerIntercept(null);
+                setTimeout(() => { setPacketLocation('middle'); setTimeout(() => { setHackerIntercept(vpnEnabled ? 'encrypted' : 'plain'); }, 800); }, 1000);
+                setTimeout(() => { setPacketLocation('end'); }, 4000);
+                setTimeout(() => { setIsAnimating(false); }, 5500);
+            };
+            return (
+                <div className="space-y-8">
+                    <div className="flex justify-center mb-8">
+                        <div onClick={() => !isAnimating && setVpnEnabled(!vpnEnabled)} className={`cursor-pointer group relative p-1 rounded-full w-64 h-16 flex items-center transition-all duration-500 border-2 ${vpnEnabled ? 'bg-green-900/30 border-green-500' : 'bg-slate-800 border-slate-600'}`}>
+                            <div className={`absolute left-1 w-1/2 h-12 rounded-full flex items-center justify-center transition-all duration-500 transform ${vpnEnabled ? 'translate-x-full bg-green-500 text-white' : 'translate-x-0 bg-slate-600 text-slate-300'}`}><LucideIcon name={vpnEnabled ? "Lock" : "Unlock"} size={20} /><span className="ml-2 font-bold">{vpnEnabled ? "VPN ACTIVÉ" : "VPN DÉSACTIVÉ"}</span></div>
+                        </div>
+                    </div>
+                    <div className="relative bg-slate-900 border border-slate-700 rounded-xl p-8 h-80 overflow-hidden flex items-center justify-between">
+                        {vpnEnabled && (<div className="absolute top-1/2 left-[20%] right-[20%] h-24 -translate-y-1/2 bg-green-900/20 border-y-2 border-dashed border-green-500/50 z-0 flex items-center justify-center"><span className="text-green-500/20 font-black text-4xl tracking-[1em] uppercase select-none">TUNNEL SÉCURISÉ</span></div>)}
+                        <div className="absolute top-1/2 left-16 right-16 h-1 bg-slate-700 -translate-y-1/2 z-0"></div>
+                        <div className="relative z-10 flex flex-col items-center"><div className="text-slate-300 bg-slate-900 p-2 border border-slate-600 rounded-lg"><LucideIcon name="Laptop" size={48} /></div><span className="mt-2 font-bold text-slate-400">Étudiant</span></div>
+                        <div className="relative z-10 flex flex-col items-center">
+                            <div className={`p-3 rounded-full border-2 transition-colors duration-300 ${hackerIntercept ? (vpnEnabled ? 'bg-red-900/20 border-red-500/50' : 'bg-red-500 text-white border-red-600 shadow-[0_0_20px_rgba(239,68,68,0.6)]') : 'bg-slate-800 border-slate-600 text-slate-500'}`}><LucideIcon name={hackerIntercept ? "Eye" : "EyeOff"} size={32} /></div>
+                            <span className="mt-2 font-bold text-slate-500">Espion / FAI</span>
+                            <div className={`absolute -top-24 w-48 bg-white text-slate-900 p-3 rounded-xl shadow-xl transition-all duration-300 transform ${hackerIntercept ? 'scale-100 opacity-100 translate-y-0' : 'scale-50 opacity-0 translate-y-4'}`}>
+                                <div className="text-xs font-bold uppercase text-slate-400 mb-1">Données Interceptées</div>
+                                {hackerIntercept === 'plain' ? (<div className="font-mono text-red-600 font-bold bg-red-100 p-1 rounded">Mdp: 12345</div>) : (<div className="font-mono text-slate-400 bg-slate-200 p-1 rounded break-all">X9#m2@kL!</div>)}
+                            </div>
+                        </div>
+                        <div className="relative z-10 flex flex-col items-center"><div className="text-slate-300 bg-slate-900 p-2 border border-slate-600 rounded-lg"><LucideIcon name="Server" size={48} /></div><span className="mt-2 font-bold text-slate-400">Banque</span></div>
+                        <div className={`absolute top-1/2 z-20 transition-all duration-[3000ms] linear ${packetLocation === 'start' ? 'left-[10%]' : packetLocation === 'middle' ? 'left-[50%]' : 'left-[90%]'} ${isAnimating ? 'opacity-100' : 'opacity-0'}`}>
+                            <div className={`-translate-y-1/2 -translate-x-1/2 p-2 rounded-lg shadow-lg flex items-center gap-2 transform transition-all duration-300 ${vpnEnabled ? 'bg-green-500 text-white' : 'bg-white text-slate-900'}`}><LucideIcon name={vpnEnabled ? "Lock" : "Unlock"} size={16} /><span className="font-mono text-xs font-bold">{vpnEnabled ? "******" : "12345"}</span></div>
+                        </div>
+                    </div>
+                    <div className="flex justify-center"><Button onClick={startSimulation} disabled={isAnimating} className="px-8 py-3 text-lg">{isAnimating ? "Envoi en cours..." : "Envoyer Données Sensibles"}</Button></div>
+                    <div className="text-center text-slate-400 text-sm italic">{vpnEnabled ? "Le tunnel VPN chiffre les données de bout en bout." : "Attention : Sans VPN, les paquets sont lisibles par les intermédiaires."}</div>
+                </div>
+            );
+        };
+
+        // --- MODULE 5: IPv6 ---
+        const IPv6Module = () => {
+            const [fullIp, setFullIp] = useState("2001:0db8:0000:0000:0000:8a2e:0370:7334");
+            const [compressedIp, setCompressedIp] = useState("");
+            const [isAnimating, setIsAnimating] = useState(false);
+            const compressIPv6 = (ip) => {
+                let parts = ip.split(':').map(part => part.replace(/^0+/, '') || '0');
+                let bestStart = -1, bestLen = 0, currentStart = -1, currentLen = 0;
+                for (let i = 0; i < parts.length; i++) { if (parts[i] === '0') { if (currentStart === -1) currentStart = i; currentLen++; } else { if (currentLen > bestLen) { bestLen = currentLen; bestStart = currentStart; } currentStart = -1; currentLen = 0; } }
+                if (currentLen > bestLen) { bestLen = currentLen; bestStart = currentStart; }
+                if (bestLen > 1) { parts.splice(bestStart, bestLen, ''); if (bestStart === 0) parts.unshift(''); if (bestStart + bestLen === 8) parts.push(''); }
+                let result = parts.join(':'); return result.replace(/:{3,}/g, '::');
+            };
+            const handleCompress = () => { setIsAnimating(true); setTimeout(() => { setCompressedIp(compressIPv6(fullIp)); setIsAnimating(false); }, 1500); };
+            return (
+                <div className="space-y-8">
+                    <Card className="p-8">
+                        <div className="flex items-center gap-4 mb-6"><div className="text-purple-400"><LucideIcon name="Hash" size={32} /></div><div><h3 className="text-xl font-bold text-white">Visualiseur & Compresseur IPv6</h3><p className="text-slate-400 text-sm">Les adresses IPv6 sont longues (128 bits). Apprenez comment les simplifier.</p></div></div>
+                        <div className="bg-black/50 p-6 rounded-xl border border-slate-700 space-y-8">
+                            <div><label className="text-slate-400 text-xs uppercase tracking-wider mb-2 block">Adresse Complète (Format Hexadécimal)</label><input value={fullIp} onChange={(e) => { setFullIp(e.target.value); setCompressedIp(""); }} className="w-full bg-slate-900 border border-slate-600 text-white font-mono text-lg p-3 rounded focus:border-purple-500 outline-none text-center tracking-widest" /><div className="flex justify-center mt-2 gap-1 text-[10px] text-slate-500 font-mono">{[1, 2, 3, 4, 5, 6, 7, 8].map(i => <span key={i} className="flex-1 text-center">Hextet {i}</span>)}</div></div>
+                            <div className="flex justify-center"><Button onClick={handleCompress} disabled={isAnimating || compressedIp !== ""} className="px-8 py-4 text-lg bg-purple-600 hover:bg-purple-500 shadow-[0_0_20px_rgba(147,51,234,0.3)]">{isAnimating ? <LucideIcon name="RefreshCw" className="animate-spin" /> : <LucideIcon name="Minimize2" />}{isAnimating ? "Compression en cours..." : "Compresser l'adresse"}</Button></div>
+                            <div className={`transition-all duration-500 transform ${compressedIp ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}><label className="text-green-400 text-xs uppercase tracking-wider mb-2 block flex items-center gap-2"><LucideIcon name="CheckCircle" size={14} /> Adresse Compressée</label><div className="w-full bg-green-900/20 border border-green-500/50 text-green-300 font-mono text-2xl p-4 rounded text-center font-bold tracking-wider shadow-[0_0_15px_rgba(34,197,94,0.2)]">{compressedIp}</div><div className="mt-4 text-center text-slate-400 text-sm"><span className="text-purple-400 font-bold">Règles appliquées :</span> Suppression des zéros non significatifs + Remplacement de la plus longue suite de zéros par <code className="bg-slate-700 px-1 rounded text-white">::</code></div></div>
+                        </div>
+                    </Card>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><Card className="p-4 border-l-4 border-l-blue-500"><h4 className="font-bold text-white mb-2">IPv4 vs IPv6</h4><p className="text-slate-400 text-sm">IPv4 c'est 32 bits (4.3 milliards d'adresses). IPv6 c'est 128 bits (340 sextillions). C'est assez pour donner une IP à chaque atome sur Terre!</p></Card><Card className="p-4 border-l-4 border-l-purple-500"><h4 className="font-bold text-white mb-2">Pourquoi l'Hexadécimal ?</h4><p className="text-slate-400 text-sm">Le binaire serait trop long (128 de '0' et '1'). L'hexadécimal (0-9, a-f) permet de représenter 4 bits avec un seul caractère.</p></Card></div>
+                </div>
+            );
+        };
+
+        // --- APP PRINCIPALE ---
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('simu');
+            return (
+                <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-cyan-500/30">
+                    <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md bg-opacity-80">
+                        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-gradient-to-br from-cyan-600 to-blue-600 p-2 rounded-lg shadow-lg"><LucideIcon name="Activity" className="text-white" size={24} /></div>
+                                <h1 className="text-xl font-bold text-white hidden sm:block tracking-tight">Labo <span className="text-cyan-400">Infra Réseau</span></h1>
+                            </div>
+                            <nav className="flex bg-slate-800/50 rounded-lg p-1 overflow-x-auto gap-1">
+                                {[
+                                    { id: 'simu', label: 'Simu Réseau', icon: 'Terminal' },
+                                    { id: 'cidr', label: 'CIDR & Classes' },
+                                    { id: 'nat', label: 'NAT' },
+                                    { id: 'ipv6', label: 'IPv6' },
+                                    { id: 'vpn', label: 'VPN & Sécu' },
+                                    { id: 'quiz', label: 'Quiz' }
+                                ].map(tab => (
+                                    <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-all duration-300 ${activeTab === tab.id ? 'bg-cyan-600 text-white shadow-lg scale-105' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}>
+                                        {tab.id === 'simu' && <LucideIcon name="Terminal" size={16} />}
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </nav>
+                        </div>
+                    </header>
+                    <main className="max-w-6xl mx-auto px-4 py-8">
+                        <div className="mb-8 animate-in slide-in-from-top-4 duration-500">
+                            <h2 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+                                {activeTab === 'cidr' && <><span className="text-cyan-400"><LucideIcon name="Network" size={32} /></span> Calculateur de Sous-réseaux</>}
+                                {activeTab === 'nat' && <><span className="text-yellow-400"><LucideIcon name="Router" size={32} /></span> Network Address Translation</>}
+                                {activeTab === 'ipv6' && <><span className="text-purple-400"><LucideIcon name="Hash" size={32} /></span> Adressage IPv6</>}
+                                {activeTab === 'vpn' && <><span className="text-green-400"><LucideIcon name="Lock" size={32} /></span> Tunneling VPN</>}
+                                {activeTab === 'quiz' && <><span className="text-red-400"><LucideIcon name="Shield" size={32} /></span> Zone d'Entraînement</>}
+                                {activeTab === 'simu' && <><span className="text-blue-400"><LucideIcon name="Laptop" size={32} /></span> Labo de Configuration Réseau</>}
+                            </h2>
+                            <p className="text-slate-400 text-lg">
+                                {activeTab === 'cidr' && "Visualisez les masques, les plages IP et identifiez les Classes (A, B, C) historiques."}
+                                {activeTab === 'nat' && "Comprenez comment le routeur gère plusieurs appareils simultanément grâce au PAT (Port Address Translation)."}
+                                {activeTab === 'ipv6' && "Le futur du web. Apprenez à compresser ces adresses 128 bits."}
+                                {activeTab === 'vpn' && "Simulez l'interception de données et voyez comment le chiffrement vous protège."}
+                                {activeTab === 'quiz' && "Testez vos connaissances sur l'adressage IP avec correction instantanée."}
+                                {activeTab === 'simu' && "Relevez le défi : Configurez l'IP, la Passerelle et le DNS pour connecter votre PC à Internet via le terminal."}
+                            </p>
+                        </div>
+                        <div className="transition-all duration-300 ease-in-out">
+                            {activeTab === 'cidr' && <CIDRModule />}
+                            {activeTab === 'nat' && <NATModule />}
+                            {activeTab === 'ipv6' && <IPv6Module />}
+                            {activeTab === 'vpn' && <VPNModule />}
+                            {activeTab === 'quiz' && <QuizModule />}
+                            {activeTab === 'simu' && <SimNetworkModule />}
+                        </div>
+                    </main>
+                    <footer className="text-center py-8 text-slate-600 text-sm border-t border-slate-800 mt-12 bg-slate-950"><p>Infrastructure Réseau • Support interactif étudiant v2.0</p></footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+ =
+</html>
